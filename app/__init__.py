@@ -1,0 +1,1 @@
+"""vigilante-media service package."""
