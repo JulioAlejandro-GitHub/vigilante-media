@@ -11,6 +11,8 @@ from app.services.media_ref_parser import ParsedMediaRef, parse_media_ref
 from app.services.s3_storage_service import S3StorageService, sidecar_json_key
 from app.services.storage_client import LocalStorageService, StorageObjectInfo, StorageObjectStream
 
+_THUMBNAIL_CONTENT_TYPE = "image/jpeg"
+
 
 class MediaResolver:
     def __init__(
@@ -85,6 +87,11 @@ class MediaResolver:
         media_id = media_id_for_reference(canonical_ref)
         content_type = str(metadata.get("content_type") or info.content_type or "application/octet-stream")
         is_image = content_type.lower().startswith("image/")
+        thumbnail_width, thumbnail_height = _thumbnail_dimensions(
+            _coerce_int(_first_metadata_value(metadata, "width", "image_width")),
+            _coerce_int(_first_metadata_value(metadata, "height", "image_height")),
+            self.settings.media_thumbnail_max_width,
+        )
         return MediaAsset(
             media_id=media_id,
             storage_backend=storage_backend,
@@ -101,7 +108,11 @@ class MediaResolver:
             source_ref=source_ref,
             content_url=self._content_url(media_id),
             thumbnail_url=self._thumbnail_url(media_id) if is_image else None,
+            thumbnail_content_type=_THUMBNAIL_CONTENT_TYPE if is_image else None,
+            thumbnail_width=thumbnail_width if is_image else None,
+            thumbnail_height=thumbnail_height if is_image else None,
             thumbnail_available=is_image,
+            thumbnail_status="available" if is_image else "unsupported",
         )
 
     def _content_url(self, media_id: str) -> str:
@@ -140,6 +151,13 @@ def _metadata_value(info: StorageObjectInfo, key: str) -> str | None:
     return metadata.get(key.lower())
 
 
+def _first_metadata_value(metadata: dict[str, Any], *keys: str) -> Any:
+    for key in keys:
+        if key in metadata:
+            return metadata[key]
+    return None
+
+
 def _first_string(*values: Any) -> str | None:
     for value in values:
         if value is not None and str(value).strip():
@@ -154,6 +172,16 @@ def _coerce_int(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _thumbnail_dimensions(width: int | None, height: int | None, max_width: int) -> tuple[int | None, int | None]:
+    if width is None or height is None or width <= 0 or height <= 0:
+        return None, None
+    target_width = min(width, max(16, max_width))
+    if target_width == width:
+        return width, height
+    target_height = max(1, round(height * target_width / width))
+    return target_width, target_height
 
 
 def _first_datetime(*values: Any) -> datetime | None:

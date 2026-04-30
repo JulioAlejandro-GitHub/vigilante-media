@@ -23,7 +23,11 @@ class MediaAsset(BaseModel):
     source_ref: str
     content_url: str
     thumbnail_url: str | None = None
+    thumbnail_content_type: str | None = None
+    thumbnail_width: int | None = None
+    thumbnail_height: int | None = None
     thumbnail_available: bool = False
+    thumbnail_status: Literal["available", "unsupported"] = "unsupported"
 
 
 class HealthResponse(BaseModel):

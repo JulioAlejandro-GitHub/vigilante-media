@@ -296,7 +296,9 @@ def test_resolve_endpoint_includes_thumbnail_url() -> None:
     payload = response.json()
     assert payload["thumbnail_url"] is not None
     assert payload["thumbnail_url"].endswith(f"/api/v1/media/{payload['media_id']}/thumbnail")
+    assert payload["thumbnail_content_type"] == "image/jpeg"
     assert payload["thumbnail_available"] is True
+    assert payload["thumbnail_status"] == "available"
 
 
 # ---------------------------------------------------------------------------

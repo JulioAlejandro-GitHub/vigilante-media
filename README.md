@@ -35,12 +35,17 @@ La respuesta de metadata incluye:
 - `metadata` del JSON lateral si existe
 - `content_url`
 - `thumbnail_url` ← URL al endpoint de thumbnail (solo para imágenes)
-- `thumbnail_available` ← `true` si el asset es una imagen
+- `thumbnail_content_type` ← `image/jpeg` para el derivado servido
+- `thumbnail_width` / `thumbnail_height` ← dimensiones esperadas cuando el metadata de origen las permite inferir
+- `thumbnail_available` ← `true` si el asset es una imagen compatible
+- `thumbnail_status` ← `available` o `unsupported`
 
 ## Thumbnails
 
 El endpoint `/thumbnail` genera un JPEG de ancho máximo configurable (default 320px)
-de forma on-demand usando Pillow:
+de forma on-demand usando Pillow. `/resolve` y `/media/{media_id}` exponen la URL
+y metadata del derivado; el binario se crea recién cuando alguien pide el
+thumbnail:
 
 1. Primera solicitud: descarga la imagen original → redimensiona → guarda en
    `thumbnail_cache/{media_id}.jpg` → sirve el resultado.

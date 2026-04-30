@@ -47,7 +47,7 @@ def test_media_resolver_resolves_remote_frame_with_sidecar_metadata() -> None:
                     metadata={"camera-id": "cam01", "captured-at": "2026-01-01T00:00:00Z"},
                 ),
                 ("vigilante-frames", "frames/cam01/frame.json"): _RemoteObject(
-                    body=json.dumps({"camera_id": "cam01", "size_bytes": 9}).encode("utf-8"),
+                    body=json.dumps({"camera_id": "cam01", "size_bytes": 9, "width": 1280, "height": 720}).encode("utf-8"),
                     content_type="application/json",
                 ),
             }
@@ -63,6 +63,13 @@ def test_media_resolver_resolves_remote_frame_with_sidecar_metadata() -> None:
     assert asset.size_bytes == 9
     assert asset.camera_id == "cam01"
     assert asset.content_url.endswith(f"/api/v1/media/{asset.media_id}/content")
+    assert asset.thumbnail_url is not None
+    assert asset.thumbnail_url.endswith(f"/api/v1/media/{asset.media_id}/thumbnail")
+    assert asset.thumbnail_content_type == "image/jpeg"
+    assert asset.thumbnail_width == 320
+    assert asset.thumbnail_height == 180
+    assert asset.thumbnail_available is True
+    assert asset.thumbnail_status == "available"
 
 
 def test_invalid_reference_raises_media_error() -> None:
@@ -104,7 +111,9 @@ def test_resolve_endpoint_returns_media_metadata() -> None:
     # Thumbnail fields must be present for image assets
     assert payload["thumbnail_url"] is not None
     assert payload["thumbnail_url"].endswith(f"/api/v1/media/{payload['media_id']}/thumbnail")
+    assert payload["thumbnail_content_type"] == "image/jpeg"
     assert payload["thumbnail_available"] is True
+    assert payload["thumbnail_status"] == "available"
 
 
 def test_resolve_endpoint_omits_thumbnail_url_for_non_image() -> None:
@@ -126,7 +135,11 @@ def test_resolve_endpoint_omits_thumbnail_url_for_non_image() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["thumbnail_url"] is None
+    assert payload["thumbnail_content_type"] is None
+    assert payload["thumbnail_width"] is None
+    assert payload["thumbnail_height"] is None
     assert payload["thumbnail_available"] is False
+    assert payload["thumbnail_status"] == "unsupported"
 
 
 def test_content_endpoint_streams_media_bytes() -> None:
