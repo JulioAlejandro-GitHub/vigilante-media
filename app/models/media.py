@@ -28,6 +28,29 @@ class MediaAsset(BaseModel):
     thumbnail_height: int | None = None
     thumbnail_available: bool = False
     thumbnail_status: Literal["available", "unsupported"] = "unsupported"
+    clip_available: bool = False
+    clip_status: str = "not_requested"
+    clip_url: str | None = None
+    clip_content_type: str | None = None
+    clip_duration_seconds: float | None = None
+    clip_frame_count: int | None = None
+    clip_fps: float | None = None
+    clip_width: int | None = None
+    clip_height: int | None = None
+
+
+class ClipMetadata(BaseModel):
+    media_id: str
+    clip_available: bool = False
+    clip_status: str
+    clip_url: str | None = None
+    clip_content_type: str | None = None
+    clip_duration_seconds: float | None = None
+    clip_frame_count: int | None = None
+    clip_fps: float | None = None
+    clip_width: int | None = None
+    clip_height: int | None = None
+    clip_cached: bool = False
 
 
 class HealthResponse(BaseModel):

@@ -96,6 +96,31 @@ class S3StorageService:
             close=lambda: _close_response(response),
         )
 
+    def list_objects(self, bucket: str, prefix: str, *, max_objects: int = 200) -> list[StorageObjectInfo]:
+        try:
+            objects = self._get_client().list_objects(bucket, prefix=prefix, recursive=True)
+            infos: list[StorageObjectInfo] = []
+            for obj in objects:
+                object_key = getattr(obj, "object_name", None)
+                if not object_key:
+                    continue
+                infos.append(
+                    StorageObjectInfo(
+                        bucket=bucket,
+                        object_key=str(object_key),
+                        content_type=mimetypes.guess_type(str(object_key))[0] or "application/octet-stream",
+                        size_bytes=getattr(obj, "size", None),
+                        last_modified_at=_coerce_datetime(getattr(obj, "last_modified", None)),
+                        etag=getattr(obj, "etag", None),
+                        canonical_ref=f"s3://{bucket}/{object_key}",
+                    )
+                )
+                if len(infos) >= max_objects:
+                    break
+            return infos
+        except Exception as exc:
+            raise self._to_media_error(exc, bucket=bucket, object_key=prefix) from exc
+
     def _iter_response(self, response: Any) -> Iterable[bytes]:
         try:
             if hasattr(response, "stream"):

@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     media_thumbnail_max_width: int = 320
     media_thumbnail_max_source_bytes: int = 20 * 1024 * 1024  # 20 MB
 
+    # Derived evidence clips
+    media_clip_cache_dir: str = "clip_cache"
+    media_clip_frames_before: int = 3
+    media_clip_frames_after: int = 3
+    media_clip_min_frame_count: int = 2
+    media_clip_fps: float = 2.0
+    media_clip_max_neighbor_gap_seconds: float = 15.0
+    media_clip_max_source_bytes: int = 20 * 1024 * 1024  # 20 MB per frame
+    media_clip_ffmpeg_bin: str = "ffmpeg"
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property
@@ -49,6 +59,10 @@ class Settings(BaseSettings):
     @property
     def thumbnail_cache_path(self) -> Path:
         return Path(self.media_thumbnail_cache_dir).expanduser().resolve()
+
+    @property
+    def clip_cache_path(self) -> Path:
+        return Path(self.media_clip_cache_dir).expanduser().resolve()
 
 
 @lru_cache

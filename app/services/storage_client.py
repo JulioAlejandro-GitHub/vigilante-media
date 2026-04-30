@@ -42,6 +42,9 @@ class RemoteStorageClient(Protocol):
     def open_object_stream(self, bucket: str, object_key: str) -> StorageObjectStream:
         """Return a streaming object body."""
 
+    def list_objects(self, bucket: str, prefix: str, *, max_objects: int = 200) -> list[StorageObjectInfo]:
+        """Return objects under a prefix for local, bounded neighborhood discovery."""
+
 
 class LocalStorageService:
     def __init__(
@@ -106,6 +109,28 @@ class LocalStorageService:
             size_bytes=size_bytes,
         )
 
+    def list_files(self, directory: Path, *, max_files: int = 200) -> list[StorageObjectInfo]:
+        allowed_dir = self._ensure_directory_under_allowed_root(directory.expanduser().resolve())
+        infos: list[StorageObjectInfo] = []
+        for path in sorted(allowed_dir.iterdir()):
+            if not path.is_file():
+                continue
+            stat = path.stat()
+            infos.append(
+                StorageObjectInfo(
+                    bucket="local",
+                    object_key=self._object_key_for(path),
+                    content_type=_guess_content_type(path.name),
+                    size_bytes=stat.st_size,
+                    last_modified_at=datetime.fromtimestamp(stat.st_mtime).astimezone(),
+                    canonical_ref=path.as_uri(),
+                    local_path=path,
+                )
+            )
+            if len(infos) >= max_files:
+                break
+        return infos
+
     def _resolve_allowed_path(self, parsed_ref: ParsedMediaRef) -> Path:
         if not self.enabled:
             raise MediaError("local_media_disabled", "Local media references are disabled.")
@@ -159,6 +184,21 @@ class LocalStorageService:
             raise MediaError(
                 "local_object_not_found",
                 "Local media object was not found.",
+                details={"path": str(path)},
+            )
+        return path
+
+    def _ensure_directory_under_allowed_root(self, path: Path) -> Path:
+        if not self._is_under_allowed_root(path):
+            raise MediaError(
+                "local_media_path_not_allowed",
+                "Local media path is outside configured roots.",
+                details={"path": str(path)},
+            )
+        if not path.is_dir():
+            raise MediaError(
+                "local_object_not_found",
+                "Local media directory was not found.",
                 details={"path": str(path)},
             )
         return path
