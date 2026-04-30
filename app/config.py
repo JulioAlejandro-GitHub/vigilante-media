@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     media_chunk_size: int = 1024 * 64
     log_level: str = "INFO"
 
+    # Thumbnail generation
+    media_thumbnail_cache_dir: str = "thumbnail_cache"
+    media_thumbnail_max_width: int = 320
+    media_thumbnail_max_source_bytes: int = 20 * 1024 * 1024  # 20 MB
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property
@@ -40,6 +45,10 @@ class Settings(BaseSettings):
             if root:
                 roots.append(Path(root).expanduser().resolve())
         return roots
+
+    @property
+    def thumbnail_cache_path(self) -> Path:
+        return Path(self.media_thumbnail_cache_dir).expanduser().resolve()
 
 
 @lru_cache

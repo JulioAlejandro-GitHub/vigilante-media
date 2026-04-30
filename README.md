@@ -9,12 +9,16 @@ El `media_id` es deterministico a partir de la referencia canonica y permite usa
 `GET /api/v1/media/{media_id}` y `GET /api/v1/media/{media_id}/content` sin que
 el frontend conozca buckets ni credenciales.
 
+Slice 2 agrega soporte de **thumbnails on-demand** para imágenes, con cache local
+en disco y sin tablas nuevas.
+
 ## Endpoints
 
 - `GET /health`
 - `GET /api/v1/media/resolve?ref=s3://vigilante-frames/frames/cam01/frame.jpg`
 - `GET /api/v1/media/{media_id}`
 - `GET /api/v1/media/{media_id}/content`
+- `GET /api/v1/media/{media_id}/thumbnail`  ← **nuevo en slice 2**
 
 La respuesta de metadata incluye:
 
@@ -30,6 +34,29 @@ La respuesta de metadata incluye:
 - `etag`
 - `metadata` del JSON lateral si existe
 - `content_url`
+- `thumbnail_url` ← URL al endpoint de thumbnail (solo para imágenes)
+- `thumbnail_available` ← `true` si el asset es una imagen
+
+## Thumbnails
+
+El endpoint `/thumbnail` genera un JPEG de ancho máximo configurable (default 320px)
+de forma on-demand usando Pillow:
+
+1. Primera solicitud: descarga la imagen original → redimensiona → guarda en
+   `thumbnail_cache/{media_id}.jpg` → sirve el resultado.
+2. Solicitudes siguientes: sirve directamente desde cache (sin re-procesar).
+
+**Sin MinIO adicional, sin tablas, sin batch jobs.**
+
+Respuestas HTTP del endpoint thumbnail:
+
+| Código | Causa |
+|--------|-------|
+| 200    | Thumbnail generado o servido desde cache |
+| 404    | media_id no existe |
+| 413    | Imagen original > límite configurado |
+| 415    | Asset no es una imagen |
+| 422    | Error de decodificación de imagen |
 
 ## Configuracion
 
@@ -45,6 +72,12 @@ Variables principales:
 - `STORAGE_S3_SECURE=false`
 - `MEDIA_LOCAL_ROOTS=storage,../vigilante-ingestion/storage`
 - `PUBLIC_BASE_URL=http://127.0.0.1:8030`
+
+Variables de thumbnail (Slice 2):
+
+- `MEDIA_THUMBNAIL_CACHE_DIR=thumbnail_cache` — Directorio de cache en disco
+- `MEDIA_THUMBNAIL_MAX_WIDTH=320` — Ancho máximo del thumbnail en píxeles
+- `MEDIA_THUMBNAIL_MAX_SOURCE_BYTES=20971520` — Límite de bytes de imagen fuente (20 MB)
 
 No se exponen secretos S3/MinIO al cliente. El endpoint `/content` abre el objeto
 desde el servicio y devuelve el binario con `Content-Type` y `Content-Length`
@@ -82,18 +115,20 @@ INGESTION_MINIO_BUCKET=vigilante-frames \
 python -m app.main --max-frames 1 --publish-mode jsonl
 ```
 
-Resolver un frame:
+Resolver un frame y obtener thumbnail:
 
 ```bash
 cd ../vigilante-media
 source .venv/bin/activate
 uvicorn app.main:app --host 127.0.0.1 --port 8030
+
+# Resolver metadata (incluye thumbnail_url)
 curl "http://127.0.0.1:8030/api/v1/media/resolve?ref=s3://vigilante-frames/<object_key>"
-```
 
-Luego abrir el `content_url` devuelto o consultar:
+# Obtener thumbnail (JPEG 320px)
+curl -o thumbnail.jpg "http://127.0.0.1:8030/api/v1/media/<media_id>/thumbnail"
 
-```bash
+# Obtener imagen original completa
 curl -o frame.jpg "http://127.0.0.1:8030/api/v1/media/<media_id>/content"
 ```
 
@@ -104,5 +139,6 @@ pytest
 ```
 
 Las pruebas cubren parseo de referencias S3, `media_id` estable, resolucion S3
-con cliente fake, errores de referencia y objeto faltante, endpoints `/resolve`
-y `/content`, y compatibilidad con path local bajo roots configuradas.
+con cliente fake, errores de referencia y objeto faltante, endpoints `/resolve`,
+`/content` y `/thumbnail`, thumbnail on-demand con Pillow, cache en segunda llamada,
+compatibilidad con path local bajo roots configuradas, y assets no-imagen.

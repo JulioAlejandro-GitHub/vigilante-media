@@ -22,6 +22,8 @@ class MediaAsset(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
     source_ref: str
     content_url: str
+    thumbnail_url: str | None = None
+    thumbnail_available: bool = False
 
 
 class HealthResponse(BaseModel):

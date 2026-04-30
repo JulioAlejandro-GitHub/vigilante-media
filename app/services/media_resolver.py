@@ -84,6 +84,7 @@ class MediaResolver:
     ) -> MediaAsset:
         media_id = media_id_for_reference(canonical_ref)
         content_type = str(metadata.get("content_type") or info.content_type or "application/octet-stream")
+        is_image = content_type.lower().startswith("image/")
         return MediaAsset(
             media_id=media_id,
             storage_backend=storage_backend,
@@ -99,10 +100,18 @@ class MediaResolver:
             metadata=metadata,
             source_ref=source_ref,
             content_url=self._content_url(media_id),
+            thumbnail_url=self._thumbnail_url(media_id) if is_image else None,
+            thumbnail_available=is_image,
         )
 
     def _content_url(self, media_id: str) -> str:
         path = f"{self.settings.normalized_api_prefix}/media/{media_id}/content"
+        if not self.settings.public_base_url:
+            return path
+        return f"{self.settings.public_base_url.rstrip('/')}{path}"
+
+    def _thumbnail_url(self, media_id: str) -> str:
+        path = f"{self.settings.normalized_api_prefix}/media/{media_id}/thumbnail"
         if not self.settings.public_base_url:
             return path
         return f"{self.settings.public_base_url.rstrip('/')}{path}"

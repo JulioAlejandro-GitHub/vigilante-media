@@ -101,6 +101,32 @@ def test_resolve_endpoint_returns_media_metadata() -> None:
     assert payload["bucket"] == "vigilante-frames"
     assert payload["object_key"] == "frames/cam01/frame.jpg"
     assert payload["content_url"].endswith(f"/api/v1/media/{payload['media_id']}/content")
+    # Thumbnail fields must be present for image assets
+    assert payload["thumbnail_url"] is not None
+    assert payload["thumbnail_url"].endswith(f"/api/v1/media/{payload['media_id']}/thumbnail")
+    assert payload["thumbnail_available"] is True
+
+
+def test_resolve_endpoint_omits_thumbnail_url_for_non_image() -> None:
+    """Non-image assets must have thumbnail_url=None and thumbnail_available=False."""
+    resolver = _resolver(
+        remote_storage=_FakeRemoteStorage(
+            objects={
+                ("vigilante-frames", "docs/report.pdf"): _RemoteObject(
+                    body=b"%PDF-1.4",
+                    content_type="application/pdf",
+                )
+            }
+        )
+    )
+    client = _client(resolver)
+
+    response = client.get("/api/v1/media/resolve", params={"ref": "s3://vigilante-frames/docs/report.pdf"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["thumbnail_url"] is None
+    assert payload["thumbnail_available"] is False
 
 
 def test_content_endpoint_streams_media_bytes() -> None:
