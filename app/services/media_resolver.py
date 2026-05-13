@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -12,6 +13,7 @@ from app.services.s3_storage_service import S3StorageService, sidecar_json_key
 from app.services.storage_client import LocalStorageService, StorageObjectInfo, StorageObjectStream
 
 _THUMBNAIL_CONTENT_TYPE = "image/jpeg"
+logger = logging.getLogger(__name__)
 
 
 class MediaResolver:
@@ -29,8 +31,19 @@ class MediaResolver:
     def resolve(self, reference: str) -> MediaAsset:
         parsed = parse_media_ref(reference)
         if parsed.kind == "remote":
-            return self._resolve_remote(parsed)
-        return self._resolve_local(parsed)
+            asset = self._resolve_remote(parsed)
+        else:
+            asset = self._resolve_local(parsed)
+        logger.info(
+            "media_resolved media_id=%s storage_backend=%s camera_id=%s content_type=%s size_bytes=%s",
+            asset.media_id,
+            asset.storage_backend,
+            asset.camera_id or "",
+            asset.content_type,
+            asset.size_bytes,
+        )
+        logger.debug("media_resolved_detail media_id=%s source_ref=%s metadata=%s", asset.media_id, asset.source_ref, asset.metadata)
+        return asset
 
     def resolve_media_id(self, media_id: str) -> MediaAsset:
         return self.resolve(reference_from_media_id(media_id))
@@ -41,11 +54,15 @@ class MediaResolver:
         if parsed.kind == "remote":
             if parsed.bucket is None or parsed.object_key is None:
                 raise MediaError("invalid_media_reference", "Remote media reference is incomplete.")
+            logger.info("media_content_opened media_id=%s storage_backend=s3 bucket=%s", media_id, parsed.bucket)
+            logger.debug("media_content_opened_detail media_id=%s object_key=%s", media_id, parsed.object_key)
             return self.remote_storage.open_object_stream(parsed.bucket, parsed.object_key)
 
         info = self.local_storage.head_file(parsed)
         if info.local_path is None:
             raise MediaError("invalid_media_reference", "Local media reference is incomplete.")
+        logger.info("media_content_opened media_id=%s storage_backend=local", media_id)
+        logger.debug("media_content_opened_detail media_id=%s path=%s", media_id, info.local_path)
         return self.local_storage.open_file_stream(info.local_path, content_type=info.content_type)
 
     def _resolve_remote(self, parsed: ParsedMediaRef) -> MediaAsset:

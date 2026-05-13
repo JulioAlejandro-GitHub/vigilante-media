@@ -133,12 +133,12 @@ class ThumbnailService:
         img.save(path, format="JPEG", quality=82, optimize=True)
 
         logger.info(
-            "thumbnail_generated media_id=%s size=%dx%d path=%s",
+            "thumbnail_generated media_id=%s size=%dx%d",
             media_id,
             img.width,
             img.height,
-            path,
         )
+        logger.debug("thumbnail_generated_detail media_id=%s path=%s", media_id, path)
         return path
 
 

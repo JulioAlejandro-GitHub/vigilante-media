@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     media_local_roots: str = "storage,../vigilante-ingestion/storage"
     media_chunk_size: int = 1024 * 64
     log_level: str = "INFO"
+    runtime_log_level_path: str = ".runtime/log-level"
+    runtime_log_level_poll_seconds: float = 2.0
 
     # Thumbnail generation
     media_thumbnail_cache_dir: str = "thumbnail_cache"

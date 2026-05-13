@@ -107,6 +107,9 @@ Variables principales:
 - `STORAGE_S3_SECURE=false`
 - `MEDIA_LOCAL_ROOTS=storage,../vigilante-ingestion/storage`
 - `PUBLIC_BASE_URL=http://127.0.0.1:8110`
+- `LOG_LEVEL=INFO`
+- `RUNTIME_LOG_LEVEL_PATH=.runtime/log-level`
+- `RUNTIME_LOG_LEVEL_POLL_SECONDS=2.0`
 
 Variables de thumbnail (Slice 2):
 
@@ -127,6 +130,19 @@ Variables de clip derivado (Slice 3):
 No se exponen secretos S3/MinIO al cliente. El endpoint `/content` abre el objeto
 desde el servicio y devuelve el binario con `Content-Type` y `Content-Length`
 cuando estan disponibles.
+
+## Logging operativo
+
+`INFO` registra resolución de media, apertura de contenido y generación de
+thumbnail/clip con `media_id` y campos cortos. Referencias completas, paths,
+metadata y object keys largos quedan en `DEBUG`.
+
+Para cambiar nivel sin reiniciar:
+
+```bash
+printf 'DEBUG\n' > .runtime/log-level
+printf 'INFO\n' > .runtime/log-level
+```
 
 ## Arranque local
 

@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any, Iterable
 
 from app.services.errors import MediaError
+from app.logging_config import compact_value
 from app.services.storage_client import StorageObjectInfo, StorageObjectStream
 
 logger = logging.getLogger(__name__)
@@ -163,9 +164,16 @@ class S3StorageService:
             "media_storage_error endpoint=%s bucket=%s object_key=%s reason=%s error_type=%s",
             self.endpoint,
             bucket,
-            object_key,
+            compact_value(object_key),
             reason,
             type(exc).__name__,
+        )
+        logger.debug(
+            "media_storage_error_detail endpoint=%s bucket=%s object_key=%s error=%s",
+            self.endpoint,
+            bucket,
+            object_key,
+            str(exc),
         )
         return MediaError(
             reason,

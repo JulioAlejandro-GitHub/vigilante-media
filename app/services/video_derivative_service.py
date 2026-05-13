@@ -158,7 +158,8 @@ class VideoDerivativeService:
             clip_cached=True,
         )
         metadata_path.write_text(json.dumps(metadata.model_dump(), indent=2, sort_keys=True), encoding="utf-8")
-        logger.info("clip_generated media_id=%s frame_count=%s fps=%s path=%s", media_id, len(frames), fps, final_path)
+        logger.info("clip_generated media_id=%s frame_count=%s fps=%s", media_id, len(frames), fps)
+        logger.debug("clip_generated_detail media_id=%s path=%s metadata_path=%s", media_id, final_path, metadata_path)
         return metadata
 
     def _write_input_frames(
