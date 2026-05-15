@@ -34,7 +34,7 @@ class MediaResolver:
             asset = self._resolve_remote(parsed)
         else:
             asset = self._resolve_local(parsed)
-        logger.info(
+        logger.debug(
             "media_resolved media_id=%s storage_backend=%s camera_id=%s content_type=%s size_bytes=%s",
             asset.media_id,
             asset.storage_backend,
